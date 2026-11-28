@@ -31,7 +31,7 @@ DeepSeek Harness（dsh）完整装进安卓平板/手机的工程化版本——
 | 7 | 就绪探测 | EngineProbe 放宽为任意 HTTP 响应 |
 
 `patches/apply-dsh-patches.sh` 一键重打（升级 dsh 版本时执行；锚点 assert 失败即报错，
-不会静默跳过）。0.2.0-rc.2 与 0.2.1-alpha.2 均全锚点命中。
+不会静默跳过）。0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.2-rc.5 均全锚点命中。
 
 ### 二、应用侧：启动视觉链与可靠性（smali 改造）
 
@@ -63,7 +63,7 @@ DeepSeek Harness（dsh）完整装进安卓平板/手机的工程化版本——
 ```sh
 # 1. dsh npm 树（交叉安装，版本 = npm dist-tags.alpha 或 latest）
 mkdir stage && cd stage && echo '{"name":"s","private":true}' > package.json
-npm install @deepseek-ai/dsh@0.2.1-alpha.2 --ignore-scripts --omit=dev --os=android --cpu=arm64
+npm install @deepseek-ai/dsh@0.2.2-rc.5 --ignore-scripts --omit=dev --os=android --cpu=arm64
 
 # 2. 打全部引擎侧补丁（传绝对路径）
 sh android-port/patches/apply-dsh-patches.sh "$PWD/stage"
