@@ -1353,12 +1353,24 @@
 
     move-object v7, p1
 
+    iget-object v0, p0, Lcom/dshmobile/shell/EngineManager;->usrDir:Ljava/io/File;
+
+    invoke-static {v0}, Lcom/dshmobile/shell/SnapshotStamp;->clean(Ljava/io/File;)V
+
+    
     invoke-virtual/range {v2 .. v7}, Lcom/dshmobile/shell/SnapshotExtractor;->extract(Ljava/io/InputStream;JLjava/io/File;Lkotlin/jvm/functions/Function2;)V
 
     .line 53
     iget-object v0, p0, Lcom/dshmobile/shell/EngineManager;->homeDir:Ljava/io/File;
 
     invoke-virtual {v0}, Ljava/io/File;->mkdirs()Z
+
+    iget-object v0, p0, Lcom/dshmobile/shell/EngineManager;->context:Landroid/content/Context;
+
+    iget-object v1, p0, Lcom/dshmobile/shell/EngineManager;->usrDir:Ljava/io/File;
+
+    invoke-static {v0, v1}, Lcom/dshmobile/shell/SnapshotStamp;->write(Landroid/content/Context;Ljava/io/File;)V
+
     :try_end_0
     .catchall {:try_start_0 .. :try_end_0} :catchall_0
 
@@ -1434,12 +1446,26 @@
 .end method
 
 .method public final getEngineReady()Z
-    .locals 1
+    .locals 2
 
-    .line 36
     iget-object v0, p0, Lcom/dshmobile/shell/EngineManager;->nodeBin:Ljava/io/File;
 
     invoke-virtual {v0}, Ljava/io/File;->exists()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_stamp
+
+    const/4 v0, 0x0
+
+    return v0
+
+    :cond_stamp
+    iget-object v0, p0, Lcom/dshmobile/shell/EngineManager;->context:Landroid/content/Context;
+
+    iget-object v1, p0, Lcom/dshmobile/shell/EngineManager;->usrDir:Ljava/io/File;
+
+    invoke-static {v0, v1}, Lcom/dshmobile/shell/SnapshotStamp;->matches(Landroid/content/Context;Ljava/io/File;)Z
 
     move-result v0
 

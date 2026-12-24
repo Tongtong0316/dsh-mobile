@@ -31,7 +31,7 @@ DeepSeek Harness（dsh）完整装进安卓平板/手机的工程化版本——
 | 7 | 就绪探测 | EngineProbe 放宽为任意 HTTP 响应 |
 
 `patches/apply-dsh-patches.sh` 一键重打（升级 dsh 版本时执行；锚点 assert 失败即报错，
-不会静默跳过）。0.2.0-rc.2 / 0.2.1-rc.2 / 0.2.2-rc.5 均全锚点命中。
+不会静默跳过）。0.2.0-rc.2 → 0.3.0-rc.4 各版均全锚点命中。
 
 ### 二、应用侧：启动视觉链与可靠性（smali 改造）
 
@@ -63,7 +63,7 @@ DeepSeek Harness（dsh）完整装进安卓平板/手机的工程化版本——
 ```sh
 # 1. dsh npm 树（交叉安装，版本 = npm dist-tags.alpha 或 latest）
 mkdir stage && cd stage && echo '{"name":"s","private":true}' > package.json
-npm install @deepseek-ai/dsh@0.2.2-rc.5 --ignore-scripts --omit=dev --os=android --cpu=arm64
+npm install @deepseek-ai/dsh@0.3.0-rc.4 --ignore-scripts --omit=dev --os=android --cpu=arm64
 
 # 2. 打全部引擎侧补丁（传绝对路径）
 sh android-port/patches/apply-dsh-patches.sh "$PWD/stage"
@@ -81,6 +81,36 @@ sh android-port/build-apk.sh
 ## 升级 dsh 版本
 
 改步骤 1 的版本号重跑 1-4，然后 `android-upgrade.sh` 无损上机。
+
+## 升级与分发机制（v34）
+
+- **快照版本戳**（`weblaunch-java/SnapshotStamp.java`）：上游 `getEngineReady()` 只看 `usr/bin/node`
+  是否存在，覆盖安装后旧快照仍在 → 新引擎永不解压 → **升级静默不生效**。现以 APK 内
+  `assets/snapshot.tar.xz` 的 (CRC, size) 为指纹写入 `usr/.snapshot-stamp`，就绪要求指纹一致；
+  不一致时自动清旧目录重解压。实测：`adb install -r` 后应用自行重解压 0.3.0 并写戳，二次启动秒进不重复解压。
+- **版本号**：文本 `AndroidManifest.xml` 里必须直接写 `android:versionCode`/`versionName`
+  （apktool 不会把 apktool.yml 的 versionInfo 注进包——此前所有版本都带着上游的 `5 / 0.10.1` 出厂）。
+  **每个发行版递增 versionCode**，否则高版本用户装低版本会被系统拒绝。
+- **签名**：v1 + v2 + v3 三方案（`apksigner verify` 在 minSdk≥24 时把 v1 显示为 false 属正常，
+  加 `--min-sdk-version 21` 校验即可看到 true）。
+- **分发文件名**用纯 ASCII 无空格：`DSH-Android-vNN.apk`。
+
+## 安装排障（"安装包异常"/"解析包出错"）
+
+按出现频率排序，前两项占绝大多数：
+
+| 现象/原因 | 判断方法 | 处理 |
+|---|---|---|
+| **下载截断/被转码**（网盘、IM、浏览器"节省流量"会重压缩 APK 破坏签名块） | 文件大小与公布值不符 | 重新下载**完整单文件**；核对大小与 SHA-256 |
+| **签名冲突**：设备上已有同包名 `com.dshmobile.shell` 但不同签名的版本（如上游 thness/dsh-mobile 的 debug 签名包、他人的构建） | 设置 → 应用管理里已有同名应用，且覆盖安装失败 | **先卸载旧版**再装（旧版数据会丢）；之后同签名可正常覆盖升级 |
+| 版本降级 | `adb install` 报 `INSTALL_FAILED_VERSION_DOWNGRADE` | 卸载后重装，或装 versionCode 更高的版本 |
+| MIUI/HyperOS 拦截 | 提示"未知来源"/"纯净模式" | 设置 → 应用设置 → 特殊权限 → 安装未知应用，给打开 APK 的那个应用授权；纯净模式关闭 |
+| 存储不足 | `INSTALL_FAILED_INSUFFICIENT_STORAGE` | 需 ≥1.5GB 空闲（144MB 安装包 + 解压 700MB 运行时） |
+| 32 位设备 | `getprop ro.product.cpu.abilist` 只有 `armeabi-v7a` | 不支持（运行时与原生件均为 arm64） |
+| WebView 过旧（Android 8/9） | 能进应用但页面空白 | 从应用商店更新「Android System WebView」 |
+
+**精确定位**：让用户连电脑执行 `adb install -r DSH-Android-vNN.apk`，输出的 `INSTALL_FAILED_*` /
+`INSTALL_PARSE_FAILED_*` 代码即真实原因；或让用户截图完整报错弹窗。
 
 ## 已知边界
 
